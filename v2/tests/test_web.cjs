@@ -4,7 +4,7 @@ const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
 class Element {
- constructor(tag){this.tagName=tag;this.children=[];this.attrs={};this.value='';this.hidden=false;this._text='';this.clientWidth=320;this.offsetWidth=60;this.offsetLeft=0;this.dataset={};this.events={};}
+ constructor(tag){this.tagName=tag;this.children=[];this.attrs={};this.value='';this.hidden=false;this._text='';this.clientWidth=320;this.offsetWidth=60;this.offsetLeft=0;this.dataset={};this.events={};this.style={};}
  addEventListener(type,callback){this.events[type]=callback;}
  append(...children){this.children.push(...children);}
  replaceChildren(...children){this.children=children;this._text='';}
@@ -86,7 +86,17 @@ test('chip totals show missing inputs as missing and preserve observed zero',()=
 test('chip date validation does not leave totals from a previous range',()=>{
  const a=app();a.context.root=new Element('div');a.run(`chart=()=>{};chip(root,[{date:'2026-12-28',foreign_net:1,foreign_dealer_net:0,investment_net:2,dealer_net:3,total_net:6}])`);
  const panel=a.context.root.children[0],bar=panel.children[1],area=panel.children.at(-1);
- bar.children[0].value='2026-12-29';bar.children[0].onchange();
+ const start=bar.children[0].children[1];assert.equal(bar.children[0].children[0].textContent,'開始日期');start.value='2026-12-29';start.onchange();
  assert.equal(area.textContent,'開始日期不可晚於結束日期');
- bar.children[0].value='';bar.children[0].onchange();assert.equal(area.textContent,'請選擇開始與結束日期');
+ start.value='';start.onchange();assert.equal(area.textContent,'請選擇開始與結束日期');
+});
+
+test('chart reserves enough room for large institutional volume labels',()=>{
+ const a=app();a.context.root=new Element('div');
+ const gridStarts=[],labels=[];
+ const ctx={scale(){},beginPath(){},moveTo(x,y){gridStarts.push(x)},lineTo(){},stroke(){},fillRect(){},measureText(text){return {width:String(text).length*7}},fillText(text,x,y){if(x===3)labels.push(String(text).length*7)}};
+ a.context.document.createElement=tag=>{const e=new Element(tag);if(tag==='canvas'){e.clientWidth=264;e.clientHeight=280;e.getContext=()=>ctx;}return e;};
+ a.context.ResizeObserver=class {observe(){}};
+ a.run(`chart(root,[{date:'2026-12-01',amount:-11325997},{date:'2026-12-02',amount:8944482}],[['amount','法人','#fff']])`);
+ assert.equal(labels.length,5);assert.ok(gridStarts[0]>=Math.max(...labels)+12);
 });

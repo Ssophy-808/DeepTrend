@@ -47,3 +47,9 @@ Browser: local Chromium mobile emulation 390×844, pixel ratio 2, three new brow
 
 ## Preview usability fixes (2026-12-29)
 Invalid lookups clear prior results and invalidate pending reads; submit by the View button or Enter. Wide tables put identifiers first and keep them sticky, with a period selector (mobile defaults to 5 days) and Chinese labels/percentage units. Unavailable sort fields are disabled; unavailable temperature inputs display as missing while legacy scoring stays unchanged. Empty chip ranges and missing chip fields no longer display fabricated totals.
+
+
+## Browser regression matrix
+After `python -m v2.export`, run `pip install playwright`, `python -m playwright install chromium`, then `python -m v2.tests.browser_preview`. Chromium opens an isolated context at 1280, 768, 390, 375 and 320 pixels, checks every main page and diagnosis tab, and expands temperature/health tables. It catches whole-page overflow, sticky identifier regressions, invalid lookup residue, period selection, empty chip ranges and browser errors. Reports and screenshots stay under ignored `.v2-preview/browser-qa`; CI does not upload them. Tests route the existing preview files directly into the browser, so they validate rendering and interactions independently of HTTP transport. Windows can require `NODE_OPTIONS=--use-system-ca` when downloading Chromium with a system-trusted certificate.
+
+The 768px expanded temperature panels now constrain their grid columns, narrow date controls wrap with visible labels, and chart margins accommodate large institutional-volume axis labels.
