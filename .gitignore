@@ -1,3 +1,8 @@
 __pycache__/
 *.py[cod]
 .streamlit/secrets.toml
+
+# DT 2.0 local/generated preview and offline cache; never commit these.
+.v2-cache/
+.v2-preview/
+__pycache__/

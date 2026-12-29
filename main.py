@@ -187,11 +187,11 @@ def normalize_chip_ticker(ticker):
     return f"{code}.TW"
 
 
-def fetch_twse_history(code):
+def fetch_twse_history(code, month_starts=None):
     rows = []
     headers = {"User-Agent": "Mozilla/5.0"}
 
-    for month_start in recent_month_starts():
+    for month_start in (recent_month_starts() if month_starts is None else month_starts):
         try:
             response = requests.get(
                 "https://www.twse.com.tw/exchangeReport/STOCK_DAY",
@@ -226,11 +226,11 @@ def fetch_twse_history(code):
     return rows
 
 
-def fetch_tpex_history(code):
+def fetch_tpex_history(code, month_starts=None):
     rows = []
     headers = {"User-Agent": "Mozilla/5.0"}
 
-    for month_start in recent_month_starts():
+    for month_start in (recent_month_starts() if month_starts is None else month_starts):
         try:
             response = requests.get(
                 "https://www.tpex.org.tw/www/zh-tw/afterTrading/tradingStock",

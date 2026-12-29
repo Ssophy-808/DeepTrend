@@ -5734,84 +5734,86 @@ def render_k_chart(k_df, chart_mode="candlestick"):
 # 3. 顯示更新按鈕。
 # 4. 依功能選單呼叫對應 render_* 頁面函式。
 
-st.set_page_config(page_title="DeepTrend", page_icon="🔥", layout="wide")
+# Keep the original Streamlit entry point; offline exporters can import its helpers.
+if __name__ == "__main__":
+    st.set_page_config(page_title="DeepTrend", page_icon="🔥", layout="wide")
 
-st.title("🔥 DeepTrend")
-st.caption("AI Quant Trading Radar")
+    st.title("🔥 DeepTrend")
+    st.caption("AI Quant Trading Radar")
 
-visit_col, update_col = st.columns([4, 1])
-with visit_col:
-    render_visit_badge()
-with update_col:
-    if st.button("🔄 更新市場資料", use_container_width=True, key="top_update_market_data"):
-        with st.spinner("正在更新資料，請稍等..."):
-            subprocess.run([sys.executable, str(BASE_DIR / "update_chip.py")], check=False)
-            main_result = subprocess.run([sys.executable, str(BASE_DIR / "main.py")], check=False)
+    visit_col, update_col = st.columns([4, 1])
+    with visit_col:
+        render_visit_badge()
+    with update_col:
+        if st.button("🔄 更新市場資料", use_container_width=True, key="top_update_market_data"):
+            with st.spinner("正在更新資料，請稍等..."):
+                subprocess.run([sys.executable, str(BASE_DIR / "update_chip.py")], check=False)
+                main_result = subprocess.run([sys.executable, str(BASE_DIR / "main.py")], check=False)
+                if main_result.returncode == 0:
+                    subprocess.run([sys.executable, str(BASE_DIR / "update_history.py")], check=False)
+                    subprocess.run([sys.executable, str(BASE_DIR / "update_factor_lead_history.py")], check=False)
+            st.cache_data.clear()
             if main_result.returncode == 0:
-                subprocess.run([sys.executable, str(BASE_DIR / "update_history.py")], check=False)
-                subprocess.run([sys.executable, str(BASE_DIR / "update_factor_lead_history.py")], check=False)
-        st.cache_data.clear()
-        if main_result.returncode == 0:
-            st.success("更新完成！")
-        else:
-            st.warning("主分析結果不完整，已保留上一個完整交易日資料。")
-        st.rerun()
+                st.success("更新完成！")
+            else:
+                st.warning("主分析結果不完整，已保留上一個完整交易日資料。")
+            st.rerun()
 
-df = apply_realtime_prices(prepare_stock_data(load_stock_result()))
+    df = apply_realtime_prices(prepare_stock_data(load_stock_result()))
 
-status_options = ["全部"] + sorted(df["狀態"].dropna().unique().tolist())
-min_score_value = int(df["技術分數"].min())
-max_score_value = int(df["技術分數"].max())
-selected_status = "全部"
-min_score = min_score_value
-keyword = ""
+    status_options = ["全部"] + sorted(df["狀態"].dropna().unique().tolist())
+    min_score_value = int(df["技術分數"].min())
+    max_score_value = int(df["技術分數"].max())
+    selected_status = "全部"
+    min_score = min_score_value
+    keyword = ""
 
-filtered_df = df.copy()
+    filtered_df = df.copy()
 
-if selected_status != "全部":
-    filtered_df = filtered_df[filtered_df["狀態"] == selected_status]
+    if selected_status != "全部":
+        filtered_df = filtered_df[filtered_df["狀態"] == selected_status]
 
-filtered_df = filtered_df[filtered_df["技術分數"] >= min_score]
+    filtered_df = filtered_df[filtered_df["技術分數"] >= min_score]
 
-if keyword:
-    filtered_df = filtered_df[
-        filtered_df["股票名稱"].astype(str).str.contains(keyword, case=False, na=False)
-        | filtered_df["股票代號"].astype(str).str.contains(keyword, case=False, na=False)
+    if keyword:
+        filtered_df = filtered_df[
+            filtered_df["股票名稱"].astype(str).str.contains(keyword, case=False, na=False)
+            | filtered_df["股票代號"].astype(str).str.contains(keyword, case=False, na=False)
+        ]
+
+    diagnosis_df = add_market_candidates_to_stock_df(df, limit=3)
+
+    view_options = [
+        "📊 股票雷達",
+        "📋 股票診斷書",
+        "🌡️ 觀察池溫度",
+        "🌡️ 市場池溫度",
+        "🩺 資料健康檢查",
     ]
+    if "active_view" not in st.session_state or st.session_state["active_view"] not in view_options:
+        st.session_state["active_view"] = view_options[0]
 
-diagnosis_df = add_market_candidates_to_stock_df(df, limit=3)
-
-view_options = [
-    "📊 股票雷達",
-    "📋 股票診斷書",
-    "🌡️ 觀察池溫度",
-    "🌡️ 市場池溫度",
-    "🩺 資料健康檢查",
-]
-if "active_view" not in st.session_state or st.session_state["active_view"] not in view_options:
-    st.session_state["active_view"] = view_options[0]
-
-active_view = st.radio(
-    "功能選單",
-    view_options,
-    horizontal=True,
-    label_visibility="collapsed",
-    key="active_view",
-)
-
-if active_view == "📊 股票雷達":
-    render_stock_radar(filtered_df)
-elif active_view == "📋 股票診斷書":
-    render_stock_diagnosis(diagnosis_df)
-elif active_view == "🩺 資料健康檢查":
-    render_data_health(df)
-elif active_view == "🌡️ 觀察池溫度":
-    observation_temperature = build_fast_market_temperature_from_result(df, save_group_history=True)
-    render_market_temperature(
-        df,
-        precomputed_temperature=observation_temperature,
+    active_view = st.radio(
+        "功能選單",
+        view_options,
+        horizontal=True,
+        label_visibility="collapsed",
+        key="active_view",
     )
-elif active_view == "🌡️ 市場池溫度":
-    universe_raw_df = load_universe_result()
-    universe_df = apply_realtime_prices(prepare_stock_data(universe_raw_df)) if not universe_raw_df.empty else universe_raw_df
-    render_market_pool_temperature(universe_df)
+
+    if active_view == "📊 股票雷達":
+        render_stock_radar(filtered_df)
+    elif active_view == "📋 股票診斷書":
+        render_stock_diagnosis(diagnosis_df)
+    elif active_view == "🩺 資料健康檢查":
+        render_data_health(df)
+    elif active_view == "🌡️ 觀察池溫度":
+        observation_temperature = build_fast_market_temperature_from_result(df, save_group_history=True)
+        render_market_temperature(
+            df,
+            precomputed_temperature=observation_temperature,
+        )
+    elif active_view == "🌡️ 市場池溫度":
+        universe_raw_df = load_universe_result()
+        universe_df = apply_realtime_prices(prepare_stock_data(universe_raw_df)) if not universe_raw_df.empty else universe_raw_df
+        render_market_pool_temperature(universe_df)

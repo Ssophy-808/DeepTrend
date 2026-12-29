@@ -1,0 +1,37 @@
+# PROPOSAL ONLY. Do not install on the default branch or enable Pages without approval.
+# This workflow prepares a private runner preview, not a deployment.
+# Scheduled workflows run on the default branch; activate only after migration approval.
+name: DT 2.0 post-close preparation (proposed)
+on:
+  schedule:
+    - cron: "0 8 * * 1-5" # 16:00 Asia/Taipei; actual job can be delayed
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dt-v2-postclose
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TZ: Asia/Taipei
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      # Use ONLY for publicly reviewed market data, never private portfolios or secrets.
+      # Cache retention and storage provider must be approved before cutover.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .v2-cache
+            .v2-preview
+          key: dt-v2-market-${{ github.run_id }}
+          restore-keys: dt-v2-market-
+      - run: python -m v2.refresh
+      # Publish/deploy explicitly omitted pending user approval.

@@ -1,0 +1,35 @@
+name: DT 2.0 isolated preview checks
+on:
+  push:
+    branches: [v2]
+    paths:
+      - 'v2/**'
+      - 'app.py'
+      - 'main.py'
+      - '.github/workflows/v2-preview.yml'
+  # Manual dispatch is only available once this workflow exists on default branch.
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dt-v2-preview
+  cancel-in-progress: true
+jobs:
+  close-only-parity:
+    if: github.ref == 'refs/heads/v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Taipei
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s v2/tests -v
+      - run: python -m v2.export
+      - run: python -m v2.verify
+      - run: node --check v2/web/app.js
+      # No upload-artifact, Pages, git-auto-commit, or production branch writes.

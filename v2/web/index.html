@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101722">
+  <title>DeepTrend 2.0 | 盤後股票雷達</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="site-header"><div class="brand"><span class="brand-icon">DT</span><div><strong>DeepTrend</strong><span class="version">2.0 preview</span></div></div><div class="date" id="trade-date">資料載入中</div></header>
+  <nav id="nav" aria-label="功能選單">
+    <button data-page="radar" aria-pressed="true">股票雷達</button><button data-page="diagnosis">股票診斷</button><button data-page="temperature">市場溫度</button><button data-page="validation">事件驗證</button><button data-page="health">資料健康</button>
+  </nav>
+  <main id="main" aria-live="polite"><p class="loading">正在讀取上一份有效盤後資料…</p></main>
+  <footer>盤後研究工具 · DT Score 是趨勢狀態，非保證報酬或買賣指示。</footer>
+</body>
+</html>
