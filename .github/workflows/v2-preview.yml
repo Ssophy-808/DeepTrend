@@ -32,4 +32,5 @@ jobs:
       - run: python -m v2.export
       - run: python -m v2.verify
       - run: node --check v2/web/app.js
+      - run: node --test v2/tests/test_web.cjs
       # No upload-artifact, Pages, git-auto-commit, or production branch writes.

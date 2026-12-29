@@ -8,6 +8,7 @@ From the repo root on branch `v2`:
 ```bash
 pip install -r requirements.txt
 python -m unittest discover -s v2/tests -v
+node --test v2/tests/test_web.cjs
 python -m v2.export
 python -m v2.verify
 python -m http.server 8766 --bind 127.0.0.1 --directory .v2-preview
@@ -43,3 +44,6 @@ Browser: local Chromium mobile emulation 390×844, pixel ratio 2, three new brow
 - No long-term return/prediction claims established by this migration.
 - The planned post-close schedule is supplied as a disabled example, not installed on default branch. For future rollout, confirm whether observation-pool data is public; no holdings/quantity/source credentials/private notes allowed. Serve only the allowlisted output, not repo root. If the observation pool must be confidential, use authenticated hosting or a separate private data endpoint instead of public Pages.
 - Before switch: run fresh-day v2 refresh and old workflow in isolation (do not dispatch old updater on v2), compare scores/signals, verify official K-line parity, check real mobile network speed and failure/holiday behavior, then approve scheduling and hosting. Keep old app as rollback.
+
+## Preview usability fixes (2026-12-29)
+Invalid lookups clear prior results and invalidate pending reads; submit by the View button or Enter. Wide tables put identifiers first and keep them sticky, with a period selector (mobile defaults to 5 days) and Chinese labels/percentage units. Unavailable sort fields are disabled; unavailable temperature inputs display as missing while legacy scoring stays unchanged. Empty chip ranges and missing chip fields no longer display fabricated totals.
