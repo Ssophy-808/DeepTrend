@@ -8,9 +8,10 @@ ROOT=Path(__file__).resolve().parents[2]
 import argparse
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--assets',type=Path,default=ROOT/'.v2-preview')
-parser.add_argument('--output',type=Path,default=ROOT/'.v2-preview/browser-qa')
+parser.add_argument('--output',type=Path)
+parser.add_argument('--browser',choices=['chromium','firefox','webkit'],default='chromium')
 args=parser.parse_args()
-RESULTS=args.output.resolve()
+RESULTS=(args.output or ROOT/'.v2-preview'/('browser-qa' if args.browser=='chromium' else 'browser-qa-'+args.browser)).resolve()
 RESULTS.mkdir(parents=True,exist_ok=True)
 BASE='http://127.0.0.1:8766/'
 SIZES=[(1280,900),(768,1024),(390,844),(375,812),(320,740)]
@@ -32,7 +33,9 @@ def checkpoint(page,width,label,record):
 def check_tables(page):
     for table in page.locator('table').all():
         first=table.locator('th').first
-        if first.get_attribute('class')=='identity':
+        if 'identity' in (first.get_attribute('class') or '').split():
+            if 'date-identity' in (first.get_attribute('class') or '').split():
+                assert first.evaluate('(e)=>getComputedStyle(e).whiteSpace')=='nowrap'
             wrap=table.locator('..')
             wrap.evaluate('(e)=>e.scrollLeft=200')
             cell=table.locator('tbody tr').first.locator('td').first
@@ -42,11 +45,13 @@ def check_tables(page):
             wrap.evaluate('(e)=>e.scrollLeft=0')
 
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(headless=True)
+    browser=getattr(pw,args.browser).launch(headless=True)
     for width,height in SIZES:
-        record={'width':width,'height':height,'views':[],'console':[],'errors':[],'requests_failed':[]}
+        record={'engine':args.browser,'version':browser.version,'mobile_mode':'viewport-only' if args.browser=='firefox' else ('mobile-touch' if width<500 else 'desktop'),'width':width,'height':height,'views':[],'console':[],'errors':[],'requests_failed':[]}
         results.append(record)
-        ctx=browser.new_context(viewport={'width':width,'height':height},is_mobile=width<500,has_touch=width<500,device_scale_factor=1)
+        context_options={'viewport':{'width':width,'height':height},'device_scale_factor':1}
+        if args.browser!='firefox':context_options.update(is_mobile=width<500,has_touch=width<500)
+        ctx=browser.new_context(**context_options)
         page=ctx.new_page()
         # Route only this isolated test origin to the identical preview files.
         # Test file rendering independently of the HTTP server; no external requests are needed.
@@ -77,7 +82,7 @@ with sync_playwright() as pw:
             page.get_by_role('textbox',name='搜尋股票').fill('2330')
             page.locator('.stock-card').click()
             expect(page.get_by_role('heading',name='台積電 2330.TW',exact=True)).to_be_visible()
-            pick=page.get_by_role('combobox',name='股票代號')
+            pick=page.get_by_label('股票代號',exact=True)
             pick.fill('999999')
             page.get_by_role('button',name='查看',exact=True).click()
             page.get_by_role('button',name='查看',exact=True).click()
@@ -100,10 +105,10 @@ with sync_playwright() as pw:
                         for row in page.locator('table').last.locator('tbody tr').all():
                             assert row.locator('td').first.inner_text()==value
                 if tab=='籌碼查帳':
-                    page.get_by_role('textbox',name='開始日期').fill('2026-12-29')
+                    page.get_by_label('開始日期',exact=True).fill('2026-12-29')
                     expect(page.get_by_text('開始日期不可晚於結束日期',exact=True)).to_be_visible()
-                    page.get_by_role('textbox',name='開始日期').fill('2026-12-25')
-                    page.get_by_role('textbox',name='結束日期').fill('2026-12-25')
+                    page.get_by_label('開始日期',exact=True).fill('2026-12-25')
+                    page.get_by_label('結束日期',exact=True).fill('2026-12-25')
                     expect(page.get_by_text('此日期區間沒有資料',exact=True)).to_be_visible()
                 if tab=='Entry 驗證':
                     period=page.get_by_role('combobox',name='觀察期間').first
@@ -135,8 +140,8 @@ with sync_playwright() as pw:
                     checkpoint(page,width,label+'-expanded',record)
                 check_tables(page)
                 if nav=='市場溫度':
-                    text=page.locator('details').first.inner_text()
-                    assert '收盤創60日高\t未提供' in text,text
+                    row=page.locator('details').first.get_by_role('row').filter(has=page.get_by_role('cell',name='收盤創60日高',exact=True))
+                    expect(row.get_by_role('cell').nth(1)).to_have_text('未提供')
             assert not record['errors'],record['errors']
             assert not record['console'],record['console']
             record['status']='passed'
@@ -149,4 +154,3 @@ with sync_playwright() as pw:
             print(width,record['status'],record.get('failure','')[:500],flush=True)
     browser.close()
 if any(r['status']!='passed' for r in results):raise SystemExit(1)
-

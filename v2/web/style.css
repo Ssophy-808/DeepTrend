@@ -23,3 +23,5 @@
 
 .date-field{display:flex;flex-direction:column;gap:6px;flex:1 1 160px;min-width:0;color:var(--muted);font-size:13px}
 .date-field input{width:100%;min-width:0;flex:none}
+
+.table-wrap .date-identity{white-space:nowrap;min-width:110px}

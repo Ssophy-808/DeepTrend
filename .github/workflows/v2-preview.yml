@@ -34,6 +34,8 @@ jobs:
       - run: node --check v2/web/app.js
       - run: node --test v2/tests/test_web.cjs
       - run: pip install playwright
-      - run: python -m playwright install --with-deps chromium
+      - run: python -m playwright install --with-deps chromium firefox webkit
       - run: python -m v2.tests.browser_preview
+      - run: python -m v2.tests.browser_preview --browser firefox
+      - run: python -m v2.tests.browser_preview --browser webkit
       # No upload-artifact, Pages, git-auto-commit, or production branch writes.

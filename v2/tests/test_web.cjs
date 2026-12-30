@@ -5,6 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 class Element {
  constructor(tag){this.tagName=tag;this.children=[];this.attrs={};this.value='';this.hidden=false;this._text='';this.clientWidth=320;this.offsetWidth=60;this.offsetLeft=0;this.dataset={};this.events={};this.style={};}
+ requestSubmit(){this.onsubmit({preventDefault(){}});}
  addEventListener(type,callback){this.events[type]=callback;}
  append(...children){this.children.push(...children);}
  replaceChildren(...children){this.children=children;this._text='';}
@@ -99,4 +100,29 @@ test('chart reserves enough room for large institutional volume labels',()=>{
  a.context.ResizeObserver=class {observe(){}};
  a.run(`chart(root,[{date:'2026-12-01',amount:-11325997},{date:'2026-12-02',amount:8944482}],[['amount','法人','#fff']])`);
  assert.equal(labels.length,5);assert.ok(gridStarts[0]>=Math.max(...labels)+12);
+});
+
+test('explicit Enter submission works with datalist and preserves IME composition',async()=>{
+ const a=app();a.run(`manifest={trading_date:'2026-12-28'};index={'2330.TW':{name:'台積電',files:{overview:'data/objects/'+ 'a'.repeat(64)+'.json'}}};selected='2330.TW';mem.set(index[selected].files.overview,Promise.resolve({current:{股票名稱:'台積電',股票代號:'2330.TW'}}));showDiagnosis()`);
+ await flush();
+ const form=a.main.children.find(x=>x.tagName==='form'),pick=form.children[0],body=a.main.children.at(-1);
+ pick.value='2330';pick.oninput();
+ let prevented=0;
+ pick.onkeydown({key:'Enter',isComposing:true,keyCode:229,preventDefault(){prevented++}});
+ assert.equal(prevented,0);assert.equal(body.textContent,'');
+ pick.onkeydown({key:'Enter',isComposing:false,keyCode:229,preventDefault(){prevented++}});
+ assert.equal(prevented,0);assert.equal(body.textContent,'');
+ pick.onkeydown({key:'Enter',isComposing:false,keyCode:13,preventDefault(){prevented++}});
+ await flush();assert.equal(prevented,1);assert.equal(pick.value,'2330.TW');assert.ok(body.textContent.includes('台積電'));
+});
+
+test('date input updates validation before the native change/blur event',()=>{
+ const a=app();a.context.root=new Element('div');a.run(`chart=()=>{};chip(root,[{date:'2026-12-28',foreign_net:1,foreign_dealer_net:0,investment_net:2,dealer_net:3,total_net:6}])`);
+ const panel=a.context.root.children[0],bar=panel.children[1],area=panel.children.at(-1),start=bar.children[0].children[1];
+ start.value='2026-12-29';start.oninput();assert.equal(area.textContent,'開始日期不可晚於結束日期');
+});
+
+test('date identifiers use an unbroken-date column across browser fonts',()=>{
+ const a=app(true);a.context.parent=new Element('section');a.run(`addTable(parent,[{snapshot_date:'2026-12-28',收盤價:100}])`);
+ const table=a.context.parent.children.at(-1).children[0];assert.equal(table.children[0].children[0].children[0].className,'identity date-identity');
 });

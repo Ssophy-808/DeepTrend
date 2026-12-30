@@ -53,3 +53,11 @@ Invalid lookups clear prior results and invalidate pending reads; submit by the 
 After `python -m v2.export`, run `pip install playwright`, `python -m playwright install chromium`, then `python -m v2.tests.browser_preview`. Chromium opens an isolated context at 1280, 768, 390, 375 and 320 pixels, checks every main page and diagnosis tab, and expands temperature/health tables. It catches whole-page overflow, sticky identifier regressions, invalid lookup residue, period selection, empty chip ranges and browser errors. Reports and screenshots stay under ignored `.v2-preview/browser-qa`; CI does not upload them. Tests route the existing preview files directly into the browser, so they validate rendering and interactions independently of HTTP transport. Windows can require `NODE_OPTIONS=--use-system-ca` when downloading Chromium with a system-trusted certificate.
 
 The 768px expanded temperature panels now constrain their grid columns, narrow date controls wrap with visible labels, and chart margins accommodate large institutional-volume axis labels.
+
+
+## Firefox and WebKit compatibility
+Install all engines with `python -m playwright install chromium firefox webkit`. The same complete matrix runs with `python -m v2.tests.browser_preview --browser firefox` or `--browser webkit`. Non-Chromium results default to `.v2-preview/browser-qa-firefox` and `.v2-preview/browser-qa-webkit`. All three engines run in the isolated v2 CI, without deploying or uploading preview data. Firefox uses viewport-only checks because Playwright does not support its mobile-device emulation; WebKit uses mobile/touch contexts at phone widths. Playwright WebKit tests the Safari engine family, not the actual macOS/iOS Safari application.
+
+Stock lookup handles Enter explicitly while respecting IME composition. Chip dates validate on input as well as change, so WebKit does not retain old totals until blur.
+
+Date identifier columns stay on one line across browser fonts, including narrow Firefox layouts.
